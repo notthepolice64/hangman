@@ -65,6 +65,7 @@ class ScreenshotTest {
     }
 
     @Test
+    @Config(qualifiers = "w393dp-h1900dp-xxhdpi")
     fun settings() {
         val r = repo()
         r.saveRuleset("Quick round", 12, 3)
