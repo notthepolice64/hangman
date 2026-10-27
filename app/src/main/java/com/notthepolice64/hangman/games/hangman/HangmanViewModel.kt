@@ -1,7 +1,6 @@
 package com.notthepolice64.hangman.games.hangman
 
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
@@ -10,33 +9,22 @@ import com.notthepolice64.hangman.settings.Ruleset
 enum class HangmanPhase { Setup, Handoff, Play }
 
 /**
- * State for one pass-and-play hangman session (several rounds). Roles swap each round:
- * odd rounds Player 1 sets the word, even rounds Player 2 does. Nothing is saved to disk.
+ * State for a single hangman game. Player 1 sets the word, Player 2 guesses.
+ * There are no rounds or scores; "New game" starts again from setup. Nothing is saved.
  */
 class HangmanViewModel : ViewModel() {
 
     var phase by mutableStateOf(HangmanPhase.Setup)
         private set
-    var roundNumber by mutableIntStateOf(1)
-        private set
     var round by mutableStateOf<HangmanRound?>(null)
         private set
-    /** Ruleset captured when the round starts, so changing settings mid-round has no effect. */
+    /** Ruleset captured when the game starts, so changing settings mid-game has no effect. */
     var rules by mutableStateOf(Ruleset.CLASSIC)
         private set
 
     // Setup drafts survive "back to edit" from the hand-off screen.
     var draftSecret by mutableStateOf("")
     var draftHint by mutableStateOf("")
-
-    var player1Score by mutableIntStateOf(0)
-        private set
-    var player2Score by mutableIntStateOf(0)
-        private set
-    private var scored = false
-
-    val setterPlayer: Int get() = if (roundNumber % 2 == 1) 1 else 2
-    val guesserPlayer: Int get() = 3 - setterPlayer
 
     fun fillRandom(maxChars: Int) {
         WordBank.random(maxChars)?.let {
@@ -65,22 +53,14 @@ class HangmanViewModel : ViewModel() {
 
     fun guess(c: Char) {
         val r = round ?: return
-        val next = r.guess(c)
-        if (next === r) return
-        round = next
-        if (next.isOver && !scored) {
-            scored = true
-            val winner = if (next.isWon) guesserPlayer else setterPlayer
-            if (winner == 1) player1Score++ else player2Score++
-        }
+        round = r.guess(c)
     }
 
-    fun nextRound() {
-        roundNumber++
+    /** Throws away the finished game and goes back to an empty setup screen. */
+    fun newGame() {
         round = null
         draftSecret = ""
         draftHint = ""
-        scored = false
         phase = HangmanPhase.Setup
     }
 }

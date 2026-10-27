@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.systemBarsPadding
@@ -118,11 +120,6 @@ private fun TopRow(
     }
 }
 
-@Composable
-private fun ScoreText(vm: HangmanViewModel) {
-    Text("P1 ${vm.player1Score} · ${vm.player2Score} P2", color = Pal.Muted, fontWeight = FontWeight.Bold)
-}
-
 // ---------------------------------------------------------------- Setup (word setter)
 
 @Composable
@@ -133,12 +130,12 @@ internal fun SetupScreen(vm: HangmanViewModel, ruleset: Ruleset, onExit: () -> U
     val normalizedLength = SecretRules.normalize(vm.draftSecret).length
 
     Column(screenModifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        TopRow("Menu", onExit, "Round ${vm.roundNumber}") { ScoreText(vm) }
+        TopRow("Menu", onExit, "New game")
 
         Panel(Modifier.fillMaxWidth()) {
-            SectionLabel("Player ${vm.setterPlayer} · set the word")
+            SectionLabel("Player 1 · set the word")
             Text(
-                "Player ${vm.guesserPlayer}, look away!",
+                "Player 2, look away!",
                 color = Pal.Gold,
                 style = MaterialTheme.typography.headlineMedium,
             )
@@ -224,7 +221,7 @@ internal fun HandoffScreen(vm: HangmanViewModel) {
         Panel(Modifier.fillMaxWidth(), padding = PaddingValues(24.dp)) {
             SectionLabel("Hand off")
             Text(
-                "Pass the phone to Player ${vm.guesserPlayer}",
+                "Pass the phone to Player 2",
                 color = Pal.Text,
                 style = MaterialTheme.typography.headlineMedium,
             )
@@ -238,7 +235,7 @@ internal fun HandoffScreen(vm: HangmanViewModel) {
                 color = Pal.Muted,
             )
             Spacer(Modifier.height(24.dp))
-            PrimaryButton("I'm Player ${vm.guesserPlayer} · start", onClick = vm::startGuessing)
+            PrimaryButton("I'm Player 2 · start", onClick = vm::startGuessing)
             Spacer(Modifier.height(10.dp))
             SecondaryButton("Back · edit word", onClick = vm::backToSetup)
         }
@@ -264,51 +261,28 @@ internal fun PlayScreen(vm: HangmanViewModel, onExit: () -> Unit) {
     BackHandler { if (round.isOver) onExit() else confirmQuit = true }
 
     Column(screenModifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        TopRow("Quit", { if (round.isOver) onExit() else confirmQuit = true }, "Round ${vm.roundNumber}") {
-            MissCounter(round.errors, round.maxErrors)
-        }
+        TopRow("Quit", { if (round.isOver) onExit() else confirmQuit = true }, "Hangman")
 
-        round.hint?.let { hint ->
-            Panel(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 16.dp, vertical = 10.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("HINT", color = Pal.Gold, style = MaterialTheme.typography.labelLarge)
-                    Spacer(Modifier.width(12.dp))
-                    Text(hint, color = Pal.Text)
-                }
-            }
-        }
+        StatusPanel(round, plan)
 
+        // The word gets all the space the figure no longer uses.
         Panel(
             Modifier
                 .fillMaxWidth()
                 .weight(1f),
-            padding = PaddingValues(12.dp),
+            padding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
         ) {
-            HangmanFigure(
-                plan = plan,
-                errors = round.errors,
-                lost = round.isLost,
-                won = round.isWon,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .semantics {
-                        contentDescription = "Hangman, ${round.errors} of ${round.maxErrors} wrong guesses"
-                    },
-            )
-        }
-
-        Panel(Modifier.fillMaxWidth(), padding = PaddingValues(horizontal = 12.dp, vertical = 14.dp)) {
-            WordSlots(round)
-            if (round.wrongGuesses.isNotEmpty()) {
-                Text(
-                    "Missed: " + round.wrongGuesses.joinToString(" "),
-                    color = Pal.Wrong,
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier
+            BoxWithConstraints(Modifier.fillMaxSize()) {
+                val boxHeight = maxHeight
+                Column(
+                    Modifier
                         .fillMaxWidth()
-                        .padding(top = 10.dp),
-                    textAlign = TextAlign.Center,
-                )
+                        .verticalScroll(rememberScrollState())
+                        .heightIn(min = boxHeight),
+                    verticalArrangement = Arrangement.Center,
+                ) {
+                    WordSlots(round)
+                }
             }
         }
 
@@ -319,7 +293,7 @@ internal fun PlayScreen(vm: HangmanViewModel, onExit: () -> Unit) {
             visible = showResult,
             enter = fadeIn(tween(300)) + slideInVertically(tween(300)) { it / 3 },
         ) {
-            ResultPanel(vm, round, onExit)
+            ResultPanel(round, onNewGame = vm::newGame, onExit = onExit)
         }
     }
 
@@ -329,7 +303,7 @@ internal fun PlayScreen(vm: HangmanViewModel, onExit: () -> Unit) {
             containerColor = Color(0xFF141B2E),
             titleContentColor = Pal.Text,
             textContentColor = Pal.Muted,
-            title = { Text("Quit this round?") },
+            title = { Text("Quit this game?") },
             text = { Text("The word will be lost and you'll return to the main menu.") },
             confirmButton = {
                 SmallTextButton("Quit", { confirmQuit = false; onExit() }, color = Pal.Wrong)
@@ -341,14 +315,51 @@ internal fun PlayScreen(vm: HangmanViewModel, onExit: () -> Unit) {
     }
 }
 
+/** Compact strip: small animated figure on the left; misses, missed letters and hint on the right. */
 @Composable
-private fun MissCounter(errors: Int, max: Int) {
-    val danger = errors > 0 && max - errors <= 1
-    Text(
-        "Misses $errors/$max",
-        color = if (danger) Pal.Wrong else Pal.Muted,
-        fontWeight = FontWeight.Bold,
-    )
+private fun StatusPanel(round: HangmanRound, plan: FigurePlan) {
+    Panel(Modifier.fillMaxWidth(), padding = PaddingValues(10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            HangmanFigure(
+                plan = plan,
+                errors = round.errors,
+                lost = round.isLost,
+                won = round.isWon,
+                modifier = Modifier
+                    .size(96.dp)
+                    .semantics {
+                        contentDescription = "Hangman, ${round.errors} of ${round.maxErrors} wrong guesses"
+                    },
+            )
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                val left = round.maxErrors - round.errors
+                val danger = round.errors > 0 && left <= 1
+                Text(
+                    "Misses ${round.errors} / ${round.maxErrors}",
+                    color = if (danger) Pal.Wrong else Pal.Text,
+                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                if (round.wrongGuesses.isNotEmpty()) {
+                    Text(
+                        round.wrongGuesses.joinToString(" "),
+                        color = Pal.Wrong,
+                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                }
+                round.hint?.let { hint ->
+                    Spacer(Modifier.height(6.dp))
+                    Row {
+                        Text("HINT", color = Pal.Gold, style = MaterialTheme.typography.labelLarge)
+                        Spacer(Modifier.width(8.dp))
+                        Text(hint, color = Pal.Text, style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            }
+        }
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -369,12 +380,12 @@ private fun WordSlots(round: HangmanRound) {
     }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val longest = words.maxOfOrNull { it.size } ?: 1
-        val cellW = minOf(34.dp, maxWidth / maxOf(longest, 9))
-        val fontSize = (cellW.value * 0.74f).sp
+        val cellW = minOf(48.dp, maxWidth / maxOf(longest, 7))
+        val fontSize = (cellW.value * 0.78f).sp
         FlowRow(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(cellW * 0.6f, Alignment.CenterHorizontally),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             words.forEach { word ->
                 Row {
@@ -400,9 +411,9 @@ private fun WordSlots(round: HangmanRound) {
                             if (cell.guessable) {
                                 Box(
                                     Modifier
-                                        .padding(horizontal = 2.dp)
+                                        .padding(horizontal = 3.dp)
                                         .fillMaxWidth()
-                                        .height(2.5.dp)
+                                        .height(3.dp)
                                         .background(if (missedAtEnd) Pal.Wrong else Pal.Text.copy(alpha = 0.85f))
                                 )
                             }
@@ -416,11 +427,15 @@ private fun WordSlots(round: HangmanRound) {
 
 private val keyRows = listOf("QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM")
 
+/**
+ * Large on-screen keyboard with no panel behind it. Each key carries its own dark fill so
+ * the letter keeps the same contrast as text on panels, whatever the wallpaper shows.
+ */
 @Composable
 private fun Keyboard(round: HangmanRound, enabled: Boolean, onKey: (Char) -> Unit) {
     val haptics = LocalHapticFeedback.current
-    Panel(Modifier.fillMaxWidth(), padding = PaddingValues(6.dp)) {
-        keyRows.forEachIndexed { i, row ->
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        keyRows.forEach { row ->
             Row(Modifier.fillMaxWidth()) {
                 val inset = (10 - row.length) / 2f
                 if (inset > 0) Spacer(Modifier.weight(inset))
@@ -428,21 +443,22 @@ private fun Keyboard(round: HangmanRound, enabled: Boolean, onKey: (Char) -> Uni
                     val guessed = round.guessed(c)
                     val hit = guessed && c in round.letters
                     val miss = guessed && !hit
-                    val shape = RoundedCornerShape(8.dp)
+                    val shape = RoundedCornerShape(10.dp)
                     Box(
                         Modifier
                             .weight(1f)
-                            .padding(3.dp)
-                            .height(46.dp)
-                            .background(
+                            .padding(horizontal = 2.5.dp)
+                            .height(60.dp)
+                            .background(if (hit) Pal.Accent else Pal.Panel, shape)
+                            .border(
+                                1.dp,
                                 when {
-                                    hit -> Pal.Accent
-                                    miss -> Color.Transparent
-                                    else -> Pal.KeyIdle
+                                    miss -> Pal.Wrong.copy(alpha = 0.55f)
+                                    hit -> Color.Transparent
+                                    else -> Pal.PanelBorder
                                 },
                                 shape,
                             )
-                            .border(1.dp, if (miss) Pal.Wrong.copy(alpha = 0.45f) else Color.Transparent, shape)
                             .clickable(enabled = enabled && !guessed) {
                                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                                 onKey(c)
@@ -464,25 +480,24 @@ private fun Keyboard(round: HangmanRound, enabled: Boolean, onKey: (Char) -> Uni
                                 else -> Pal.Text
                             },
                             fontWeight = FontWeight.Bold,
-                            fontSize = 18.sp,
+                            fontSize = 24.sp,
                             textDecoration = if (miss) TextDecoration.LineThrough else null,
                         )
                     }
                 }
                 if (inset > 0) Spacer(Modifier.weight(inset))
             }
-            if (i < keyRows.lastIndex) Spacer(Modifier.height(2.dp))
         }
     }
 }
 
 @Composable
-private fun ResultPanel(vm: HangmanViewModel, round: HangmanRound, onExit: () -> Unit) {
+private fun ResultPanel(round: HangmanRound, onNewGame: () -> Unit, onExit: () -> Unit) {
     Panel(Modifier.fillMaxWidth()) {
         if (round.isWon) {
             SectionLabel("Solved")
             Text(
-                "Player ${vm.guesserPlayer} wins!",
+                "Player 2 wins!",
                 color = Pal.Accent,
                 style = MaterialTheme.typography.headlineMedium,
             )
@@ -493,20 +508,14 @@ private fun ResultPanel(vm: HangmanViewModel, round: HangmanRound, onExit: () ->
         } else {
             SectionLabel("Hanged", color = Pal.Wrong)
             Text(
-                "Player ${vm.setterPlayer} wins!",
+                "Player 1 wins!",
                 color = Pal.Wrong,
                 style = MaterialTheme.typography.headlineMedium,
             )
             Text("The answer was “${round.secret}”.", color = Pal.Text)
         }
-        Spacer(Modifier.height(6.dp))
-        Text(
-            "Score · Player 1: ${vm.player1Score}   Player 2: ${vm.player2Score}",
-            color = Pal.Muted,
-            style = MaterialTheme.typography.bodySmall,
-        )
         Spacer(Modifier.height(14.dp))
-        PrimaryButton("Next round · swap roles", onClick = vm::nextRound)
+        PrimaryButton("New game", onClick = onNewGame)
         Spacer(Modifier.height(8.dp))
         SecondaryButton("Main menu", onClick = onExit)
     }

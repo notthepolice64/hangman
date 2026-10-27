@@ -9,11 +9,11 @@ Kotlin + Jetpack Compose. No network, no accounts, no saved history; settings st
 ## Features
 
 - **Main menu:** New game, Settings.
-- **Round flow:** the setter enters the word with the screen masked, then a hand-off screen,
-  then guessing on an on-screen A–Z keyboard. Roles swap every round and the score is kept for
-  the session.
+- **Game flow:** Player 1 enters the word with the screen masked, then a hand-off screen,
+  then Player 2 guesses on a large on-screen A–Z keyboard. Each game stands alone: no rounds,
+  no score. When it ends you can start a new game or go back to the menu.
 - **Animated stick figure:** each part draws itself in when it appears. On a loss the figure
-  sways and gets X eyes; on a win it hops.
+  sways and gets X eyes; on a win it hops. It sits in a compact strip so the word gets the space.
 - **Backgrounds:** six WiLD CORPS location wallpapers. Text always sits on dark panels. The
   colours were checked against the brightest pixels of every wallpaper, and all text is at least
   7.4:1 contrast (WCAG AAA).
