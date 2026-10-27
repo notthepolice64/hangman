@@ -1,10 +1,19 @@
 package com.notthepolice64.hangman
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onRoot
 import com.github.takahirom.roborazzi.captureRoboImage
+import com.notthepolice64.hangman.games.hangman.FigurePlanner
 import com.notthepolice64.hangman.games.hangman.HandoffScreen
+import com.notthepolice64.hangman.games.hangman.HangmanFigure
 import com.notthepolice64.hangman.games.hangman.HangmanViewModel
 import com.notthepolice64.hangman.games.hangman.PlayScreen
 import com.notthepolice64.hangman.games.hangman.SetupScreen
@@ -14,6 +23,7 @@ import com.notthepolice64.hangman.settings.Wallpapers
 import com.notthepolice64.hangman.ui.AppBackground
 import com.notthepolice64.hangman.ui.HangmanTheme
 import com.notthepolice64.hangman.ui.MainMenuScreen
+import com.notthepolice64.hangman.ui.Pal
 import com.notthepolice64.hangman.ui.SettingsScreen
 import org.junit.Rule
 import org.junit.Test
@@ -121,5 +131,29 @@ class ScreenshotTest {
             "EAJQXZVK",
         )
         shot("08_play_long_12", "command_hall") { PlayScreen(vm) {} }
+    }
+
+    /** Frames of the win celebration: drop from the noose, limbs grow, then the dance. */
+    @Test
+    fun winSequenceFrames() {
+        val won = mutableStateOf(false)
+        val plan = FigurePlanner.plan(6)
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            HangmanTheme {
+                Box(Modifier.background(Pal.Ink).padding(8.dp)) {
+                    HangmanFigure(plan, errors = 2, lost = false, won = won.value, modifier = Modifier.size(240.dp))
+                }
+            }
+        }
+        compose.mainClock.advanceTimeBy(2000)
+        compose.onRoot().captureRoboImage("build/screens/win_0_before.png")
+        won.value = true
+        var t = 0L
+        listOf(450L, 950L, 1500L, 2000L, 2150L, 2375L, 2600L).forEachIndexed { i, at ->
+            compose.mainClock.advanceTimeBy(at - t)
+            t = at
+            compose.onRoot().captureRoboImage("build/screens/win_${i + 1}_${at}ms.png")
+        }
     }
 }

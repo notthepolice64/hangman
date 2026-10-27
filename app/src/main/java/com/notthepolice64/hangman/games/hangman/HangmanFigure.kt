@@ -2,6 +2,7 @@ package com.notthepolice64.hangman.games.hangman
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -23,16 +24,20 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
 import com.notthepolice64.hangman.ui.Pal
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.hypot
+import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 
 /**
  * The gallows and stick figure. Each part "draws itself" when it appears: lines grow from
  * their start point and the head is traced as a circle. On a loss the figure turns red,
- * gets X eyes and a frown, and sways from the rope; on a win it hops.
+ * gets X eyes and a frown, and sways from the rope. On a win it drops out of the noose,
+ * grows any missing limbs, smiles, and dances.
  */
 @Composable
 fun HangmanFigure(
@@ -65,7 +70,7 @@ fun HangmanFigure(
         }
     }
 
-    // End-of-round motion: sway on a loss, hop on a win. Only runs while needed.
+    // Loss: sway from the rope. Only runs while needed.
     val swing = remember(plan) { Animatable(0f) }
     LaunchedEffect(lost) {
         if (lost) {
@@ -76,12 +81,23 @@ fun HangmanFigure(
             swing.snapTo(0f)
         }
     }
-    val hop = remember(plan) { Animatable(0f) }
+    // Win: drop out of the noose → grow any missing limbs (and a smile) → dance forever.
+    val winDrop = remember(plan) { Animatable(0f) }
+    val winGrow = remember(plan) { Animatable(0f) }
+    val danceAmp = remember(plan) { Animatable(0f) }
+    val dance = remember(plan) { Animatable(0f) }
     LaunchedEffect(won) {
         if (won) {
-            hop.animateTo(1f, infiniteRepeatable(tween(700, easing = LinearEasing), RepeatMode.Restart))
+            delay(250)
+            winDrop.animateTo(1f, tween(650, easing = BounceOutEasing))
+            winGrow.animateTo(1f, tween(1000, easing = LinearEasing))
+            launch { danceAmp.animateTo(1f, tween(350)) }
+            dance.animateTo(1f, infiniteRepeatable(tween(900, easing = LinearEasing), RepeatMode.Restart))
         } else {
-            hop.snapTo(0f)
+            winDrop.snapTo(0f)
+            winGrow.snapTo(0f)
+            danceAmp.snapTo(0f)
+            dance.snapTo(0f)
         }
     }
 
@@ -105,65 +121,129 @@ fun HangmanFigure(
             ((prog(FigurePart.Beam) - 0.74f) / 0.26f).coerceIn(0f, 1f), gallowsColor, stroke,
         )
 
-        // Everything hanging from the rope swings (loss) or hops (win) around the rope top.
+        // Loss: everything hanging from the rope swings around the rope top.
         val pivot = p(0.70f, 0.05f)
         val angle = swing.value * 7f
-        val lift = -side * 0.05f * sin(hop.value * PI).toFloat()
         val bodyColor = if (lost) lostColor else figureColor
 
         rotate(degrees = angle, pivot = pivot) {
             drawPolyline(listOf(p(0.70f, 0.05f), p(0.70f, 0.19f)), prog(FigurePart.Rope), gallowsColor, stroke)
-            translate(top = lift) {
-                val headC = p(0.70f, 0.27f)
-                val headR = side * 0.08f
-                val head = prog(FigurePart.Head)
-                if (head > 0f) {
-                    drawArc(
-                        color = bodyColor,
-                        startAngle = -90f,
-                        sweepAngle = 360f * head,
-                        useCenter = false,
-                        topLeft = Offset(headC.x - headR, headC.y - headR),
-                        size = Size(headR * 2, headR * 2),
-                        style = Stroke(width = stroke, cap = StrokeCap.Round),
-                    )
-                }
-                drawPolyline(listOf(p(0.70f, 0.35f), p(0.70f, 0.62f)), prog(FigurePart.Torso), bodyColor, stroke)
-                drawPolyline(listOf(p(0.70f, 0.41f), p(0.57f, 0.53f)), prog(FigurePart.LeftArm), bodyColor, stroke)
-                drawPolyline(listOf(p(0.70f, 0.41f), p(0.83f, 0.53f)), prog(FigurePart.RightArm), bodyColor, stroke)
-                drawPolyline(listOf(p(0.70f, 0.62f), p(0.59f, 0.81f)), prog(FigurePart.LeftLeg), bodyColor, stroke)
-                drawPolyline(listOf(p(0.70f, 0.62f), p(0.81f, 0.81f)), prog(FigurePart.RightLeg), bodyColor, stroke)
+        }
 
-                // X eyes: two crosses, drawn one stroke at a time.
-                val eyes = prog(FigurePart.Eyes)
-                if (eyes > 0f) {
-                    val e = 0.018f
-                    val strokes = listOf(
-                        listOf(p(0.67f - e, 0.255f - e), p(0.67f + e, 0.255f + e)),
-                        listOf(p(0.67f + e, 0.255f - e), p(0.67f - e, 0.255f + e)),
-                        listOf(p(0.73f - e, 0.255f - e), p(0.73f + e, 0.255f + e)),
-                        listOf(p(0.73f + e, 0.255f - e), p(0.73f - e, 0.255f + e)),
+        // Win: grown limbs, drop height, and the dance pose.
+        val grow = winGrow.value
+        fun bodyProg(part: FigurePart): Float {
+            val i = BODY_ORDER.indexOf(part)
+            return if (won && i >= 0) max(prog(part), (grow * BODY_ORDER.size - i).coerceIn(0f, 1f)) else prog(part)
+        }
+        val amp = danceAmp.value
+        val beat = sin(dance.value * 2.0 * PI).toFloat() // -1..1, one full dance step per cycle
+        val dropY = side * 0.14f * winDrop.value // feet land on the ground line
+        val bob = side * 0.035f * amp * abs(beat) // little bounce on every beat
+        val lean = 7f * amp * beat
+        val armL = amp * (beat + 1f) / 2f // 0 = down, 1 = raised
+        val armR = amp * (1f - beat) / 2f
+        val kickL = amp * max(0f, beat)
+        val kickR = amp * max(0f, -beat)
+
+        rotate(degrees = angle, pivot = pivot) {
+            translate(top = dropY - bob) {
+                rotate(degrees = lean, pivot = p(0.70f, 0.81f)) {
+                    val headC = p(0.70f, 0.27f)
+                    val headR = side * 0.08f
+                    val head = bodyProg(FigurePart.Head)
+                    if (head > 0f) {
+                        drawArc(
+                            color = bodyColor,
+                            startAngle = -90f,
+                            sweepAngle = 360f * head,
+                            useCenter = false,
+                            topLeft = Offset(headC.x - headR, headC.y - headR),
+                            size = Size(headR * 2, headR * 2),
+                            style = Stroke(width = stroke, cap = StrokeCap.Round),
+                        )
+                    }
+                    val shoulder = p(0.70f, 0.41f)
+                    val hip = p(0.70f, 0.62f)
+                    drawPolyline(listOf(p(0.70f, 0.35f), hip), bodyProg(FigurePart.Torso), bodyColor, stroke)
+                    drawPolyline(
+                        listOf(shoulder, lerp(p(0.57f, 0.53f), p(0.55f, 0.29f), armL)),
+                        bodyProg(FigurePart.LeftArm), bodyColor, stroke,
                     )
-                    strokes.forEachIndexed { i, seg ->
-                        val local = (eyes * strokes.size - i).coerceIn(0f, 1f)
-                        drawPolyline(seg, local, bodyColor, stroke * 0.6f)
+                    drawPolyline(
+                        listOf(shoulder, lerp(p(0.83f, 0.53f), p(0.85f, 0.29f), armR)),
+                        bodyProg(FigurePart.RightArm), bodyColor, stroke,
+                    )
+                    drawPolyline(
+                        listOf(hip, lerp(p(0.59f, 0.81f), p(0.55f, 0.73f), kickL)),
+                        bodyProg(FigurePart.LeftLeg), bodyColor, stroke,
+                    )
+                    drawPolyline(
+                        listOf(hip, lerp(p(0.81f, 0.81f), p(0.85f, 0.73f), kickR)),
+                        bodyProg(FigurePart.RightLeg), bodyColor, stroke,
+                    )
+
+                    // X eyes: two crosses, drawn one stroke at a time (loss only).
+                    val eyes = prog(FigurePart.Eyes)
+                    if (eyes > 0f) {
+                        val e = 0.018f
+                        val strokes = listOf(
+                            listOf(p(0.67f - e, 0.255f - e), p(0.67f + e, 0.255f + e)),
+                            listOf(p(0.67f + e, 0.255f - e), p(0.67f - e, 0.255f + e)),
+                            listOf(p(0.73f - e, 0.255f - e), p(0.73f + e, 0.255f + e)),
+                            listOf(p(0.73f + e, 0.255f - e), p(0.73f - e, 0.255f + e)),
+                        )
+                        strokes.forEachIndexed { i, seg ->
+                            val local = (eyes * strokes.size - i).coerceIn(0f, 1f)
+                            drawPolyline(seg, local, bodyColor, stroke * 0.6f)
+                        }
                     }
-                }
-                // Frown
-                val mouth = prog(FigurePart.Mouth)
-                if (mouth > 0f) {
-                    val pts = (0..8).map { k ->
-                        val t = k / 8f
-                        val a = PI * (1.15 + 0.7 * t) // arc across the top of a small circle
+                    // Frown (loss only)
+                    val mouth = prog(FigurePart.Mouth)
+                    if (mouth > 0f) {
                         val c = p(0.70f, 0.335f)
-                        Offset(c.x + (cos(a) * side * 0.04f).toFloat(), c.y + (sin(a) * side * 0.03f).toFloat())
+                        drawPolyline(arcPoints(c, side * 0.04f, side * 0.03f, 1.15, 1.85), mouth, bodyColor, stroke * 0.6f)
                     }
-                    drawPolyline(pts, mouth, bodyColor, stroke * 0.6f)
+                    // Happy face once all limbs have grown (win only)
+                    val happy = if (won) ((grow - 0.85f) / 0.15f).coerceIn(0f, 1f) else 0f
+                    if (happy > 0f) {
+                        drawCircle(bodyColor, radius = stroke * 0.45f * happy, center = p(0.67f, 0.255f))
+                        drawCircle(bodyColor, radius = stroke * 0.45f * happy, center = p(0.73f, 0.255f))
+                        val c = p(0.70f, 0.275f)
+                        drawPolyline(arcPoints(c, side * 0.035f, side * 0.03f, 0.15, 0.85), happy, bodyColor, stroke * 0.6f)
+                    }
                 }
             }
         }
     }
 }
+
+private val BODY_ORDER = listOf(
+    FigurePart.Head, FigurePart.Torso,
+    FigurePart.LeftArm, FigurePart.RightArm,
+    FigurePart.LeftLeg, FigurePart.RightLeg,
+)
+
+/** Drop that lands with a couple of small bounces. */
+private val BounceOutEasing = Easing { t ->
+    val n = 7.5625f
+    val d = 2.75f
+    when {
+        t < 1f / d -> n * t * t
+        t < 2f / d -> { val x = t - 1.5f / d; n * x * x + 0.75f }
+        t < 2.5f / d -> { val x = t - 2.25f / d; n * x * x + 0.9375f }
+        else -> { val x = t - 2.625f / d; n * x * x + 0.984375f }
+    }
+}
+
+private fun lerp(a: Offset, b: Offset, t: Float) = Offset(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)
+
+/** Points on an elliptical arc; angles are fractions of PI, y grows downward. */
+private fun arcPoints(c: Offset, rx: Float, ry: Float, fromPi: Double, toPi: Double): List<Offset> =
+    (0..8).map { k ->
+        val a = PI * (fromPi + (toPi - fromPi) * k / 8.0)
+        Offset(c.x + (cos(a) * rx).toFloat(), c.y + (sin(a) * ry).toFloat())
+    }
 
 private fun durationMs(part: FigurePart): Int = when (part) {
     FigurePart.Head -> 520

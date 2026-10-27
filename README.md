@@ -13,7 +13,8 @@ Kotlin + Jetpack Compose. No network, no accounts, no saved history; settings st
   then Player 2 guesses on a large on-screen A–Z keyboard; a wrong letter is crossed out with an X and can't be tapped again. Each game stands alone: no rounds,
   no score. When it ends you can start a new game or go back to the menu.
 - **Animated stick figure:** each part draws itself in when it appears. On a loss the figure
-  sways and gets X eyes; on a win it hops. It sits in a compact strip so the word gets the space.
+  sways and gets X eyes. On a win he drops out of the noose, grows any missing limbs, smiles and
+  dances. It sits in a compact strip so the word gets the space.
 - **Backgrounds:** six WiLD CORPS location wallpapers. Text always sits on dark panels. The
   colours were checked against the brightest pixels of every wallpaper, and all text is at least
   7.4:1 contrast (WCAG AAA).
