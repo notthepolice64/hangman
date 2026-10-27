@@ -126,7 +126,7 @@ private fun ScoreText(vm: HangmanViewModel) {
 // ---------------------------------------------------------------- Setup (word setter)
 
 @Composable
-private fun SetupScreen(vm: HangmanViewModel, ruleset: Ruleset, onExit: () -> Unit) {
+internal fun SetupScreen(vm: HangmanViewModel, ruleset: Ruleset, onExit: () -> Unit) {
     BackHandler(onBack = onExit)
     var show by rememberSaveable { mutableStateOf(false) }
     val error = SecretRules.validate(vm.draftSecret, ruleset.maxChars)
@@ -217,7 +217,7 @@ private fun SetupScreen(vm: HangmanViewModel, ruleset: Ruleset, onExit: () -> Un
 // ---------------------------------------------------------------- Hand-off
 
 @Composable
-private fun HandoffScreen(vm: HangmanViewModel) {
+internal fun HandoffScreen(vm: HangmanViewModel) {
     BackHandler { vm.backToSetup() }
     val round = vm.round ?: return
     Box(screenModifier, contentAlignment = Alignment.Center) {
@@ -248,7 +248,7 @@ private fun HandoffScreen(vm: HangmanViewModel) {
 // ---------------------------------------------------------------- Play (guesser)
 
 @Composable
-private fun PlayScreen(vm: HangmanViewModel, onExit: () -> Unit) {
+internal fun PlayScreen(vm: HangmanViewModel, onExit: () -> Unit) {
     val round = vm.round ?: return
     val plan = remember(round.maxErrors) { FigurePlanner.plan(round.maxErrors) }
     var confirmQuit by remember { mutableStateOf(false) }
