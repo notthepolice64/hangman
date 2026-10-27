@@ -442,7 +442,7 @@ private fun Keyboard(round: HangmanRound, enabled: Boolean, onKey: (Char) -> Uni
                         Modifier
                             .weight(1f)
                             .padding(horizontal = 2.dp)
-                            .height(66.dp)
+                            .height(60.dp)
                             .background(if (hit) Pal.Accent else Pal.Panel, shape)
                             .border(
                                 1.dp,
@@ -475,22 +475,13 @@ private fun Keyboard(round: HangmanRound, enabled: Boolean, onKey: (Char) -> Uni
                         if (miss) {
                             // Wrong guess: the letter is crossed out with an X and the key is disabled.
                             Canvas(Modifier.matchParentSize()) {
-                                val inset = size.minDimension * 0.18f
-                                val w = 3.dp.toPx()
-                                drawLine(
-                                    Pal.Wrong,
-                                    Offset(inset, inset),
-                                    Offset(size.width - inset, size.height - inset),
-                                    w,
-                                    StrokeCap.Round,
-                                )
-                                drawLine(
-                                    Pal.Wrong,
-                                    Offset(size.width - inset, inset),
-                                    Offset(inset, size.height - inset),
-                                    w,
-                                    StrokeCap.Round,
-                                )
+                                // Square X centred on the key, so it reads as an X on tall keys.
+                                val half = size.minDimension * 0.36f
+                                val cx = size.width / 2f
+                                val cy = size.height / 2f
+                                val w = 2.5.dp.toPx()
+                                drawLine(Pal.Wrong, Offset(cx - half, cy - half), Offset(cx + half, cy + half), w, StrokeCap.Round)
+                                drawLine(Pal.Wrong, Offset(cx + half, cy - half), Offset(cx - half, cy + half), w, StrokeCap.Round)
                             }
                         }
                     }
