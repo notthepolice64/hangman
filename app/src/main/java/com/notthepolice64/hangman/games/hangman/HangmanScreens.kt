@@ -7,6 +7,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.slideInVertically
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -47,7 +48,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
@@ -59,7 +62,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -75,7 +77,7 @@ import com.notthepolice64.hangman.ui.SmallTextButton
 import com.notthepolice64.hangman.ui.fieldColors
 import kotlinx.coroutines.delay
 
-/** Entry point for a hangman session: setup → hand-off → play, repeated with roles swapped. */
+/** Entry point for one hangman game: setup → hand-off → play. "New game" starts again from setup. */
 @Composable
 fun HangmanFlow(settings: AppSettings, sessionKey: Int, onExit: () -> Unit) {
     val vm: HangmanViewModel = viewModel(key = "hangman-$sessionKey")
@@ -315,7 +317,7 @@ internal fun PlayScreen(vm: HangmanViewModel, onExit: () -> Unit) {
     }
 }
 
-/** Compact strip: small animated figure on the left; misses, missed letters and hint on the right. */
+/** Compact strip: small animated figure on the left; miss count and hint on the right. */
 @Composable
 private fun StatusPanel(round: HangmanRound, plan: FigurePlan) {
     Panel(Modifier.fillMaxWidth(), padding = PaddingValues(10.dp)) {
@@ -341,14 +343,6 @@ private fun StatusPanel(round: HangmanRound, plan: FigurePlan) {
                     fontWeight = FontWeight.Bold,
                     style = MaterialTheme.typography.titleMedium,
                 )
-                if (round.wrongGuesses.isNotEmpty()) {
-                    Text(
-                        round.wrongGuesses.joinToString(" "),
-                        color = Pal.Wrong,
-                        fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                }
                 round.hint?.let { hint ->
                     Spacer(Modifier.height(6.dp))
                     Row {
@@ -447,16 +441,12 @@ private fun Keyboard(round: HangmanRound, enabled: Boolean, onKey: (Char) -> Uni
                     Box(
                         Modifier
                             .weight(1f)
-                            .padding(horizontal = 2.5.dp)
-                            .height(60.dp)
+                            .padding(horizontal = 2.dp)
+                            .height(66.dp)
                             .background(if (hit) Pal.Accent else Pal.Panel, shape)
                             .border(
                                 1.dp,
-                                when {
-                                    miss -> Pal.Wrong.copy(alpha = 0.55f)
-                                    hit -> Color.Transparent
-                                    else -> Pal.PanelBorder
-                                },
+                                if (hit) Color.Transparent else Pal.PanelBorder,
                                 shape,
                             )
                             .clickable(enabled = enabled && !guessed) {
@@ -476,13 +466,33 @@ private fun Keyboard(round: HangmanRound, enabled: Boolean, onKey: (Char) -> Uni
                             c.toString(),
                             color = when {
                                 hit -> Pal.Ink
-                                miss -> Pal.Wrong
+                                miss -> Pal.Muted
                                 else -> Pal.Text
                             },
                             fontWeight = FontWeight.Bold,
-                            fontSize = 24.sp,
-                            textDecoration = if (miss) TextDecoration.LineThrough else null,
+                            fontSize = 26.sp,
                         )
+                        if (miss) {
+                            // Wrong guess: the letter is crossed out with an X and the key is disabled.
+                            Canvas(Modifier.matchParentSize()) {
+                                val inset = size.minDimension * 0.18f
+                                val w = 3.dp.toPx()
+                                drawLine(
+                                    Pal.Wrong,
+                                    Offset(inset, inset),
+                                    Offset(size.width - inset, size.height - inset),
+                                    w,
+                                    StrokeCap.Round,
+                                )
+                                drawLine(
+                                    Pal.Wrong,
+                                    Offset(size.width - inset, inset),
+                                    Offset(inset, size.height - inset),
+                                    w,
+                                    StrokeCap.Round,
+                                )
+                            }
+                        }
                     }
                 }
                 if (inset > 0) Spacer(Modifier.weight(inset))
