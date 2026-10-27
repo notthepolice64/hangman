@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Gallows and stick figure inside the 66dp adaptive-icon safe zone (21..87 on a 108 grid). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Gallows -->
+    <path
+        android:strokeColor="#F4F6FB"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M30,82 L58,82 M38,82 L38,28 L66,28 L66,36" />
+    <!-- Head -->
+    <path
+        android:strokeColor="#6CF7A4"
+        android:strokeWidth="3.5"
+        android:pathData="M66,36 m-6,6 a6,6 0 1,0 12,0 a6,6 0 1,0 -12,0" />
+    <!-- Body, arms, legs -->
+    <path
+        android:strokeColor="#6CF7A4"
+        android:strokeWidth="3.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M66,48 L66,64 M66,52 L58,59 M66,52 L74,59 M66,64 L59,74 M66,64 L73,74" />
+</vector>
