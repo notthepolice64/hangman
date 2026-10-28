@@ -1,6 +1,14 @@
 package com.notthepolice64.hangman.ui
 
 import androidx.activity.compose.BackHandler
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.key
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -30,7 +38,6 @@ import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -109,7 +116,7 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository, onBack: () -
         Panel(Modifier.fillMaxWidth()) {
             SectionLabel("Rulesets")
             Text(
-                "The selected ruleset applies to the next round.",
+                "Tap a ruleset to use it. It applies to the next game.",
                 color = Pal.Muted,
                 style = MaterialTheme.typography.bodySmall,
             )
@@ -124,22 +131,27 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository, onBack: () -
                 )
             }
             Spacer(Modifier.height(10.dp))
-            SecondaryButton("+ New ruleset", onClick = { editingId = "" })
+            val editing = editingId
+            if (editing == null) {
+                SecondaryButton("+ New ruleset", onClick = { editingId = "" })
+            } else {
+                // The editor opens inline (not in a pop-up) right under the list.
+                key(editing) {
+                    val existing = settings.rulesets.firstOrNull { it.id == editing && !it.builtIn }
+                    RulesetEditorPanel(
+                        initial = existing,
+                        defaultName = nextCustomName(settings.rulesets),
+                        onCancel = { editingId = null },
+                        onSave = { name, chars, errors ->
+                            val savedId = repo.saveRuleset(name, chars, errors, existing?.id)
+                            repo.setActiveRuleset(savedId)
+                            editingId = null
+                        },
+                    )
+                }
+            }
         }
         Spacer(Modifier.height(8.dp))
-    }
-
-    editingId?.let { id ->
-        val existing = settings.rulesets.firstOrNull { it.id == id && !it.builtIn }
-        RulesetEditor(
-            initial = existing,
-            onDismiss = { editingId = null },
-            onSave = { name, chars, errors ->
-                val savedId = repo.saveRuleset(name, chars, errors, existing?.id)
-                if (existing == null) repo.setActiveRuleset(savedId)
-                editingId = null
-            },
-        )
     }
 
     deletingId?.let { id ->
@@ -257,17 +269,87 @@ private fun RulesetRow(
     }
 }
 
+private fun nextCustomName(rulesets: List<Ruleset>): String {
+    val names = rulesets.map { it.name }.toSet()
+    return generateSequence(1) { it + 1 }.map { "Custom $it" }.first { it !in names }
+}
+
+/** Inline ruleset editor. Save is always available; a blank name falls back to a default. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun RulesetEditor(
+internal fun RulesetEditorPanel(
     initial: Ruleset?,
-    onDismiss: () -> Unit,
+    defaultName: String,
+    onCancel: () -> Unit,
     onSave: (name: String, maxChars: Int, maxErrors: Int) -> Unit,
 ) {
-    var name by rememberSaveable { mutableStateOf(initial?.name ?: "") }
-    var chars by rememberSaveable { mutableFloatStateOf((initial?.maxChars ?: Ruleset.CLASSIC.maxChars).toFloat()) }
-    var errors by rememberSaveable { mutableFloatStateOf((initial?.maxErrors ?: Ruleset.CLASSIC.maxErrors).toFloat()) }
-    val errorCount = errors.roundToInt()
-    val plan = remember(errorCount) { FigurePlanner.plan(errorCount) }
+    var name by rememberSaveable { mutableStateOf(initial?.name ?: defaultName) }
+    var chars by rememberSaveable { mutableIntStateOf(initial?.maxChars ?: Ruleset.CLASSIC.maxChars) }
+    var errors by rememberSaveable { mutableIntStateOf(initial?.maxErrors ?: Ruleset.CLASSIC.maxErrors) }
+    val plan = remember(errors) { FigurePlanner.plan(errors) }
+    val bringIntoView = remember { BringIntoViewRequester() }
+    LaunchedEffect(Unit) {
+        delay(150)
+        bringIntoView.bringIntoView()
+    }
+
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(Pal.Ink.copy(alpha = 0.55f), RoundedCornerShape(14.dp))
+            .border(1.dp, Pal.Accent.copy(alpha = 0.5f), RoundedCornerShape(14.dp))
+            .padding(14.dp),
+    ) {
+        Text(
+            if (initial == null) "New ruleset" else "Edit ruleset",
+            color = Pal.Text,
+            style = MaterialTheme.typography.titleLarge,
+        )
+        Spacer(Modifier.height(10.dp))
+        OutlinedTextField(
+            value = name,
+            onValueChange = { name = it.take(SettingsRepository.NAME_LIMIT) },
+            label = { Text("Name") },
+            singleLine = true,
+            colors = fieldColors(),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Spacer(Modifier.height(14.dp))
+        NumberSetting(
+            label = "Character limit",
+            help = "Longest word or phrase the setter can enter, spaces included.",
+            value = chars,
+            range = Ruleset.MIN_CHARS..Ruleset.MAX_CHARS,
+            onChange = { chars = it },
+        )
+        Spacer(Modifier.height(14.dp))
+        NumberSetting(
+            label = "Wrong guesses allowed",
+            help = "Each miss draws: " + plan.describe(),
+            value = errors,
+            range = Ruleset.MIN_ERRORS..Ruleset.MAX_ERRORS,
+            onChange = { errors = it },
+        )
+        Spacer(Modifier.height(16.dp))
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .bringIntoViewRequester(bringIntoView),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            SecondaryButton("Cancel", onClick = onCancel, modifier = Modifier.weight(1f))
+            PrimaryButton(
+                "Save & use",
+                onClick = { onSave(name.ifBlank { defaultName }, chars, errors) },
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+/** A number picker: − / + buttons for exact values plus a slider for big jumps. */
+@Composable
+private fun NumberSetting(label: String, help: String, value: Int, range: IntRange, onChange: (Int) -> Unit) {
     val sliderColors = SliderDefaults.colors(
         thumbColor = Pal.Accent,
         activeTrackColor = Pal.Accent,
@@ -275,64 +357,44 @@ internal fun RulesetEditor(
         activeTickColor = Color.Transparent,
         inactiveTickColor = Color.Transparent,
     )
+    LabeledValue(label, "$value")
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        StepButton("−", "Decrease $label", enabled = value > range.first) { onChange(value - 1) }
+        Slider(
+            value = value.toFloat(),
+            onValueChange = { onChange(it.roundToInt().coerceIn(range)) },
+            valueRange = range.first.toFloat()..range.last.toFloat(),
+            steps = range.last - range.first - 1,
+            colors = sliderColors,
+            modifier = Modifier
+                .weight(1f)
+                .padding(horizontal = 8.dp),
+        )
+        StepButton("+", "Increase $label", enabled = value < range.last) { onChange(value + 1) }
+    }
+    Text(help, color = Pal.Muted, style = MaterialTheme.typography.bodySmall)
+}
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = Color(0xFF141B2E),
-        titleContentColor = Pal.Text,
-        textContentColor = Pal.Text,
-        title = { Text(if (initial == null) "New ruleset" else "Edit ruleset") },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it.take(SettingsRepository.NAME_LIMIT) },
-                    label = { Text("Name") },
-                    singleLine = true,
-                    colors = fieldColors(),
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                Spacer(Modifier.height(16.dp))
-                LabeledValue("Character limit", "${chars.roundToInt()}")
-                Slider(
-                    value = chars,
-                    onValueChange = { chars = it },
-                    valueRange = Ruleset.MIN_CHARS.toFloat()..Ruleset.MAX_CHARS.toFloat(),
-                    steps = Ruleset.MAX_CHARS - Ruleset.MIN_CHARS - 1,
-                    colors = sliderColors,
-                )
-                Text(
-                    "Longest word or phrase the setter can enter, spaces included.",
-                    color = Pal.Muted,
-                    style = MaterialTheme.typography.bodySmall,
-                )
-                Spacer(Modifier.height(16.dp))
-                LabeledValue("Wrong guesses allowed", "$errorCount")
-                Slider(
-                    value = errors,
-                    onValueChange = { errors = it },
-                    valueRange = Ruleset.MIN_ERRORS.toFloat()..Ruleset.MAX_ERRORS.toFloat(),
-                    steps = Ruleset.MAX_ERRORS - Ruleset.MIN_ERRORS - 1,
-                    colors = sliderColors,
-                )
-                Text("Each miss draws:", color = Pal.Muted, style = MaterialTheme.typography.bodySmall)
-                Text(
-                    plan.describe(),
-                    color = Pal.Text,
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(top = 2.dp),
-                )
-            }
-        },
-        confirmButton = {
-            SmallTextButton(
-                "Save",
-                { onSave(name, chars.roundToInt(), errorCount) },
-                enabled = name.isNotBlank(),
-            )
-        },
-        dismissButton = { SmallTextButton("Cancel", onDismiss, color = Pal.Muted) },
-    )
+@Composable
+private fun StepButton(symbol: String, description: String, enabled: Boolean, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(10.dp)
+    Box(
+        Modifier
+            .size(44.dp)
+            .clip(shape)
+            .background(if (enabled) Pal.KeyIdle else Color.Transparent, shape)
+            .border(1.dp, if (enabled) Pal.Muted.copy(alpha = 0.6f) else Pal.Muted.copy(alpha = 0.25f), shape)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            symbol,
+            color = if (enabled) Pal.Text else Pal.Muted.copy(alpha = 0.5f),
+            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.titleLarge,
+        )
+    }
 }
 
 @Composable

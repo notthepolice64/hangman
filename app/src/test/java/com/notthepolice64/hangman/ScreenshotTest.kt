@@ -9,7 +9,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.notthepolice64.hangman.games.hangman.FigurePlanner
 import com.notthepolice64.hangman.games.hangman.HandoffScreen
@@ -155,5 +158,22 @@ class ScreenshotTest {
             t = at
             compose.onRoot().captureRoboImage("build/screens/win_${i + 1}_${at}ms.png")
         }
+    }
+
+    @Test
+    @Config(qualifiers = "w393dp-h1900dp-xxhdpi")
+    fun settingsRulesetEditorOpen() {
+        val r = repo()
+        r.saveRuleset("Quick round", 12, 3)
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            HangmanTheme { AppBackground(Wallpapers.byId("shielded_grove")) { SettingsScreen(r.state.value, r, {}) } }
+        }
+        compose.mainClock.advanceTimeBy(1000)
+        compose.onNodeWithText("+ NEW RULESET").performScrollTo().performClick()
+        compose.mainClock.advanceTimeBy(1500)
+        Thread.sleep(400)
+        compose.mainClock.advanceTimeBy(500)
+        compose.onRoot().captureRoboImage("build/screens/02b_settings_editor.png")
     }
 }

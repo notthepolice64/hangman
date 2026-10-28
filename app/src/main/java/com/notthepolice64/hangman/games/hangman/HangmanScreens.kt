@@ -127,7 +127,8 @@ private fun TopRow(
 @Composable
 internal fun SetupScreen(vm: HangmanViewModel, ruleset: Ruleset, onExit: () -> Unit) {
     BackHandler(onBack = onExit)
-    var show by rememberSaveable { mutableStateOf(false) }
+    // The word is visible while typing; the setter can hide it with HIDE.
+    var show by rememberSaveable { mutableStateOf(true) }
     val error = SecretRules.validate(vm.draftSecret, ruleset.maxChars)
     val normalizedLength = SecretRules.normalize(vm.draftSecret).length
 
@@ -183,7 +184,7 @@ internal fun SetupScreen(vm: HangmanViewModel, ruleset: Ruleset, onExit: () -> U
             Row(verticalAlignment = Alignment.CenterVertically) {
                 SmallTextButton(
                     "Random word",
-                    { vm.fillRandom(ruleset.maxChars); show = false },
+                    { vm.fillRandom(ruleset.maxChars) },
                     enabled = WordBank.random(ruleset.maxChars) != null,
                 )
                 Spacer(Modifier.weight(1f))
@@ -206,7 +207,7 @@ internal fun SetupScreen(vm: HangmanViewModel, ruleset: Ruleset, onExit: () -> U
 
         PrimaryButton(
             "Ready · pass the phone",
-            onClick = { if (vm.submitSecret(ruleset)) show = false },
+            onClick = { vm.submitSecret(ruleset) },
             enabled = error == null,
         )
         Spacer(Modifier.height(8.dp))
