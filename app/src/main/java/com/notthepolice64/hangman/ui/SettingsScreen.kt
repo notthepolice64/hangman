@@ -258,7 +258,7 @@ private fun RulesetRow(
 }
 
 @Composable
-private fun RulesetEditor(
+internal fun RulesetEditor(
     initial: Ruleset?,
     onDismiss: () -> Unit,
     onSave: (name: String, maxChars: Int, maxErrors: Int) -> Unit,
