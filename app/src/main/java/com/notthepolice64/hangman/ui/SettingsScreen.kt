@@ -53,6 +53,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.notthepolice64.hangman.games.hangman.FigurePlanner
 import com.notthepolice64.hangman.settings.AppSettings
 import com.notthepolice64.hangman.settings.Ruleset
@@ -217,6 +218,7 @@ private fun WallpaperTile(wp: Wallpaper, selected: Boolean, onClick: () -> Unit,
             wp.name,
             color = Pal.Text,
             fontWeight = FontWeight.Bold,
+            fontSize = 14.sp,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
