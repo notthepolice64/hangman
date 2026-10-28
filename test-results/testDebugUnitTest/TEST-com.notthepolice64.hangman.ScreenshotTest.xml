@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.notthepolice64.hangman.ScreenshotTest" tests="10" skipped="0" failures="0" errors="0" timestamp="2026-10-28T03:51:37" hostname="runnervmtai0g" time="33.2">
+  <properties/>
+  <testcase name="settingsRulesetEditorOpen" classname="com.notthepolice64.hangman.ScreenshotTest" time="16.645"/>
+  <testcase name="playWon" classname="com.notthepolice64.hangman.ScreenshotTest" time="2.286"/>
+  <testcase name="menu" classname="com.notthepolice64.hangman.ScreenshotTest" time="1.924"/>
+  <testcase name="winSequenceFrames" classname="com.notthepolice64.hangman.ScreenshotTest" time="0.594"/>
+  <testcase name="setup" classname="com.notthepolice64.hangman.ScreenshotTest" time="1.88"/>
+  <testcase name="playMidGame" classname="com.notthepolice64.hangman.ScreenshotTest" time="1.903"/>
+  <testcase name="handoff" classname="com.notthepolice64.hangman.ScreenshotTest" time="1.913"/>
+  <testcase name="settings" classname="com.notthepolice64.hangman.ScreenshotTest" time="2.256"/>
+  <testcase name="playTwelveErrorRules" classname="com.notthepolice64.hangman.ScreenshotTest" time="1.924"/>
+  <testcase name="playLost" classname="com.notthepolice64.hangman.ScreenshotTest" time="1.874"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

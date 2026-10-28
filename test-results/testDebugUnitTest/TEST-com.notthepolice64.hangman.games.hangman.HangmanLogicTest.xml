@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.notthepolice64.hangman.games.hangman.HangmanLogicTest" tests="9" skipped="0" failures="0" errors="0" timestamp="2026-10-28T03:52:14" hostname="runnervmtai0g" time="0.009">
+  <properties/>
+  <testcase name="classicPlanIsSixBodyPartsOnBuiltGallows" classname="com.notthepolice64.hangman.games.hangman.HangmanLogicTest" time="0.002"/>
+  <testcase name="punctuationAndSpacesAreRevealedFromStart" classname="com.notthepolice64.hangman.games.hangman.HangmanLogicTest" time="0.002"/>
+  <testcase name="validateRules" classname="com.notthepolice64.hangman.games.hangman.HangmanLogicTest" time="0.001"/>
+  <testcase name="guessingLosesAtErrorLimit" classname="com.notthepolice64.hangman.games.hangman.HangmanLogicTest" time="0.0"/>
+  <testcase name="threeErrorPlanGroupsPairs" classname="com.notthepolice64.hangman.games.hangman.HangmanLogicTest" time="0.0"/>
+  <testcase name="twelveErrorPlanStartsEmpty" classname="com.notthepolice64.hangman.games.hangman.HangmanLogicTest" time="0.001"/>
+  <testcase name="guessingWinsWhenAllLettersFound" classname="com.notthepolice64.hangman.games.hangman.HangmanLogicTest" time="0.0"/>
+  <testcase name="everyLimitHasOneStepPerError" classname="com.notthepolice64.hangman.games.hangman.HangmanLogicTest" time="0.0"/>
+  <testcase name="normalizeCollapsesSpacesAndUppercases" classname="com.notthepolice64.hangman.games.hangman.HangmanLogicTest" time="0.0"/>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>
