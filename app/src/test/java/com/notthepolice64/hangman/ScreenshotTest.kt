@@ -55,7 +55,7 @@ class ScreenshotTest {
         }
         compose.mainClock.advanceTimeBy(settleMs)
         // Let off-main-thread thumbnail decoding finish, then flush frames.
-        Thread.sleep(400)
+        Thread.sleep(1500)
         compose.mainClock.advanceTimeBy(500)
         compose.onRoot().captureRoboImage("build/screens/$name.png")
     }

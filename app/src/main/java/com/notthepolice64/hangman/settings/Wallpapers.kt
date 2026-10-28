@@ -24,7 +24,7 @@ object Wallpapers {
         Wallpaper("deep_space", "Deep Space", R.drawable.bg_deep_space),
         Wallpaper("jungle", "Jungle", R.drawable.bg_jungle),
         Wallpaper("desert_pyramids", "Desert Pyramids", R.drawable.bg_desert_pyramids),
-        Wallpaper("bubble_spacewalk", "Bubble Spacewalk", R.drawable.bg_bubble_spacewalk),
+        Wallpaper("bubble_spacewalk", "Space Bubbles", R.drawable.bg_bubble_spacewalk),
         Wallpaper("orange_savanna", "Orange Savanna", R.drawable.bg_orange_savanna),
         Wallpaper("country_mountains", "Country Mountains", R.drawable.bg_country_mountains),
     )

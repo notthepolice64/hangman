@@ -17,7 +17,7 @@ Kotlin + Jetpack Compose. No network, no accounts, no saved history; settings st
   sways and gets X eyes. On a win he drops out of the noose, grows any missing limbs, smiles and
   dances. It sits in a compact strip so the word gets the space.
 - **Backgrounds:** six illustrated portrait wallpapers (Deep Space, Jungle, Desert Pyramids,
-  Bubble Spacewalk, Orange Savanna, Country Mountains). Text always sits on dark panels. The
+  Space Bubbles, Orange Savanna, Country Mountains). Text always sits on dark panels. The
   colours were checked against the brightest pixels of every wallpaper, and all text is at least
   7.4:1 contrast (WCAG AAA).
 - **Rulesets:** the default **Classic** ruleset uses conventional rules: the gallows is already
