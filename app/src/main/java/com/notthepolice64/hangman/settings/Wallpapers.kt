@@ -2,14 +2,11 @@ package com.notthepolice64.hangman.settings
 
 import androidx.annotation.DrawableRes
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.BiasAlignment
 import com.notthepolice64.hangman.R
 
 /**
- * Backgrounds from the WiLD CORPS "Locations" art.
- *
- * The art is landscape and the app runs in portrait, so each picture is cropped to the
- * screen; [focus] keeps the interesting part of the scene in frame.
+ * Illustrated backgrounds, drawn in portrait (1080x2340) to fit the phone. On screens with a
+ * different aspect ratio the picture is cropped; [focus] keeps the subject in frame.
  *
  * Text never sits directly on the art: every screen dims the wallpaper and puts text on
  * dark panels (see ui/Theme.kt). The panel/scrim values were checked against the brightest
@@ -24,12 +21,12 @@ data class Wallpaper(
 
 object Wallpapers {
     val all = listOf(
-        Wallpaper("treehouse_falls", "Treehouse Falls", R.drawable.bg_treehouse_falls, BiasAlignment(0.15f, 0f)),
-        Wallpaper("shielded_grove", "Shielded Grove", R.drawable.bg_shielded_grove),
-        Wallpaper("command_hall", "Command Hall", R.drawable.bg_command_hall),
-        Wallpaper("starship_lounge", "Starship Lounge", R.drawable.bg_starship_lounge),
-        Wallpaper("landing_pad", "Landing Pad", R.drawable.bg_landing_pad),
-        Wallpaper("launch_deck", "Launch Deck", R.drawable.bg_launch_deck, BiasAlignment(-0.1f, 0f)),
+        Wallpaper("deep_space", "Deep Space", R.drawable.bg_deep_space),
+        Wallpaper("jungle", "Jungle", R.drawable.bg_jungle),
+        Wallpaper("desert_pyramids", "Desert Pyramids", R.drawable.bg_desert_pyramids),
+        Wallpaper("bubble_spacewalk", "Bubble Spacewalk", R.drawable.bg_bubble_spacewalk),
+        Wallpaper("orange_savanna", "Orange Savanna", R.drawable.bg_orange_savanna),
+        Wallpaper("country_mountains", "Country Mountains", R.drawable.bg_country_mountains),
     )
 
     val default: Wallpaper get() = all.first()

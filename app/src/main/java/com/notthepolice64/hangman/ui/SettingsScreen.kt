@@ -87,31 +87,6 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository, onBack: () -
             Text("Settings", color = Pal.Text, fontWeight = FontWeight.Bold)
         }
 
-        // ------------------------------------------------ Background
-        Panel(Modifier.fillMaxWidth()) {
-            SectionLabel("Background")
-            Text(
-                "Text always sits on dark panels, so every background stays readable.",
-                color = Pal.Muted,
-                style = MaterialTheme.typography.bodySmall,
-            )
-            Spacer(Modifier.height(12.dp))
-            Wallpapers.all.chunked(2).forEach { pair ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    pair.forEach { wp ->
-                        WallpaperTile(
-                            wp = wp,
-                            selected = wp.id == settings.wallpaperId,
-                            onClick = { repo.setWallpaper(wp.id) },
-                            modifier = Modifier.weight(1f),
-                        )
-                    }
-                    if (pair.size == 1) Spacer(Modifier.weight(1f))
-                }
-                Spacer(Modifier.height(10.dp))
-            }
-        }
-
         // ------------------------------------------------ Rulesets
         Panel(Modifier.fillMaxWidth()) {
             SectionLabel("Rulesets")
@@ -151,6 +126,32 @@ fun SettingsScreen(settings: AppSettings, repo: SettingsRepository, onBack: () -
                 }
             }
         }
+
+        // ------------------------------------------------ Background
+        Panel(Modifier.fillMaxWidth()) {
+            SectionLabel("Background")
+            Text(
+                "Text always sits on dark panels, so every background stays readable.",
+                color = Pal.Muted,
+                style = MaterialTheme.typography.bodySmall,
+            )
+            Spacer(Modifier.height(12.dp))
+            Wallpapers.all.chunked(2).forEach { pair ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    pair.forEach { wp ->
+                        WallpaperTile(
+                            wp = wp,
+                            selected = wp.id == settings.wallpaperId,
+                            onClick = { repo.setWallpaper(wp.id) },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    if (pair.size == 1) Spacer(Modifier.weight(1f))
+                }
+                Spacer(Modifier.height(10.dp))
+            }
+        }
+
         Spacer(Modifier.height(8.dp))
     }
 

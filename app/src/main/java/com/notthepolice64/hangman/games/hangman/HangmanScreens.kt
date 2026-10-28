@@ -443,7 +443,7 @@ private fun Keyboard(round: HangmanRound, enabled: Boolean, onKey: (Char) -> Uni
                         Modifier
                             .weight(1f)
                             .padding(horizontal = 2.dp)
-                            .height(60.dp)
+                            .height(72.dp)
                             .background(if (hit) Pal.Accent else Pal.Panel, shape)
                             .border(
                                 1.dp,
@@ -471,7 +471,7 @@ private fun Keyboard(round: HangmanRound, enabled: Boolean, onKey: (Char) -> Uni
                                 else -> Pal.Text
                             },
                             fontWeight = FontWeight.Bold,
-                            fontSize = 26.sp,
+                            fontSize = 30.sp,
                         )
                         if (miss) {
                             // Wrong guess: the letter is crossed out with an X and the key is disabled.

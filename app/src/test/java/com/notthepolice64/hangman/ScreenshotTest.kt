@@ -74,7 +74,7 @@ class ScreenshotTest {
     @Test
     fun menu() {
         val s = repo().state.value
-        shot("01_menu", "treehouse_falls") { MainMenuScreen(s, {}, {}) }
+        shot("01_menu", "deep_space") { MainMenuScreen(s, {}, {}) }
     }
 
     @Test
@@ -83,8 +83,8 @@ class ScreenshotTest {
         val r = repo()
         r.saveRuleset("Quick round", 12, 3)
         r.saveRuleset("Marathon phrase", 60, 12)
-        r.setWallpaper("command_hall")
-        shot("02_settings", "command_hall") { SettingsScreen(r.state.value, r, {}) }
+        r.setWallpaper("jungle")
+        shot("02_settings", "jungle") { SettingsScreen(r.state.value, r, {}) }
     }
 
     @Test
@@ -93,7 +93,7 @@ class ScreenshotTest {
             draftSecret = "SHOOTING STAR"
             draftHint = "Make a wish"
         }
-        shot("03_setup", "starship_lounge") { SetupScreen(vm, Ruleset.CLASSIC) {} }
+        shot("03_setup", "desert_pyramids") { SetupScreen(vm, Ruleset.CLASSIC) {} }
     }
 
     @Test
@@ -103,25 +103,25 @@ class ScreenshotTest {
             draftHint = "Make a wish"
             submitSecret(Ruleset.CLASSIC)
         }
-        shot("04_handoff", "shielded_grove") { HandoffScreen(vm) }
+        shot("04_handoff", "bubble_spacewalk") { HandoffScreen(vm) }
     }
 
     @Test
     fun playMidGame() {
         val vm = playing("Treasure map", "X marks the spot", Ruleset.CLASSIC, "EAZTQ")
-        shot("05_play_mid", "launch_deck") { PlayScreen(vm) {} }
+        shot("05_play_mid", "country_mountains") { PlayScreen(vm) {} }
     }
 
     @Test
     fun playLost() {
         val vm = playing("Roller coaster", "Theme park ride", Ruleset.CLASSIC, "EOXZQJKW")
-        shot("06_play_lost", "landing_pad") { PlayScreen(vm) {} }
+        shot("06_play_lost", "orange_savanna") { PlayScreen(vm) {} }
     }
 
     @Test
     fun playWon() {
         val vm = playing("Rock 'n' roll", "", Ruleset.CLASSIC, "ROCKXNL")
-        shot("07_play_won", "treehouse_falls", settleMs = 2350) { PlayScreen(vm) {} }
+        shot("07_play_won", "deep_space", settleMs = 2350) { PlayScreen(vm) {} }
     }
 
     @Test
@@ -133,7 +133,7 @@ class ScreenshotTest {
             rules,
             "EAJQXZVK",
         )
-        shot("08_play_long_12", "command_hall") { PlayScreen(vm) {} }
+        shot("08_play_long_12", "jungle") { PlayScreen(vm) {} }
     }
 
     /** Frames of the win celebration: drop from the noose, limbs grow, then the dance. */
@@ -167,7 +167,7 @@ class ScreenshotTest {
         r.saveRuleset("Quick round", 12, 3)
         compose.mainClock.autoAdvance = false
         compose.setContent {
-            HangmanTheme { AppBackground(Wallpapers.byId("shielded_grove")) { SettingsScreen(r.state.value, r, {}) } }
+            HangmanTheme { AppBackground(Wallpapers.byId("bubble_spacewalk")) { SettingsScreen(r.state.value, r, {}) } }
         }
         compose.mainClock.advanceTimeBy(1000)
         compose.onNodeWithText("+ NEW RULESET").performScrollTo().performClick()

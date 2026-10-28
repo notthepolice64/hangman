@@ -31,15 +31,15 @@ import androidx.compose.ui.unit.sp
 /**
  * Palette. Every colour used for text was checked for contrast against the panel colour
  * blended over the brightest 0.5% of pixels in each wallpaper (worst case):
- *   Text ≥ 11.8:1, Muted ≥ 8.3:1, Accent ≥ 9.4:1, Gold ≥ 9.0:1, Wrong ≥ 7.4:1,
- *   keyboard key text ≥ 8.6:1. Accent buttons use Ink text on Accent (14.1:1).
+ *   Text ≥ 11.5:1, Muted ≥ 8.1:1, Accent ≥ 9.2:1, Gold ≥ 8.7:1, Wrong ≥ 7.3:1,
+ *   keyboard key text ≥ 8.4:1. Accent buttons use Ink text on Accent (14.1:1).
  * Nothing is placed directly on the wallpaper without a Panel (or Panel-coloured pill).
  */
 object Pal {
     val Ink = Color(0xFF0A0F1E)
     val Text = Color(0xFFF4F6FB)
     val Muted = Color(0xFFC9D1E0)
-    val Accent = Color(0xFF6CF7A4)      // WiLD CORPS glow green
+    val Accent = Color(0xFF6CF7A4)      // glow green
     val Wrong = Color(0xFFFFB3A8)
     val Gold = Color(0xFFFFD27A)
 
