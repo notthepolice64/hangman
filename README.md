@@ -9,6 +9,7 @@ Kotlin + Jetpack Compose. No network, no accounts, no saved history; settings st
 ## Features
 
 - **Main menu:** New game, Settings.
+- **Watermark:** a small "Alan Consulting LLC" mark at the bottom of every page.
 - **Game flow:** Player 1 enters the word (shown while typing, with a Hide option), then a hand-off screen,
   then Player 2 guesses on a large on-screen A–Z keyboard; a wrong letter is crossed out with an X and can't be tapped again. Each game stands alone: no rounds,
   no score. When it ends you can start a new game or go back to the menu.
